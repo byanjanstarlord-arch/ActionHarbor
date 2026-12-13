@@ -1,0 +1,13 @@
+import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
+import pg from 'pg';
+import { readEnv } from '../config/env.js';
+const env = readEnv();
+const pool = new pg.Pool({ connectionString: env.SUPABASE_DB_URL });
+const name = env.CHECKPOINT_DATABASE_SCHEMA;
+await pool.query(`CREATE SCHEMA IF NOT EXISTS "${name}"`);
+const saver = new PostgresSaver(pool, undefined, { schema: name });
+await saver.setup();
+await pool.query(`REVOKE ALL ON SCHEMA "${name}" FROM PUBLIC, anon, authenticated`);
+await pool.query(`REVOKE ALL ON ALL TABLES IN SCHEMA "${name}" FROM PUBLIC, anon, authenticated`);
+process.stdout.write('Durable LangGraph checkpoint schema initialized.\n');
+await pool.end();
